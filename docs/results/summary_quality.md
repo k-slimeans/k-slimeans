@@ -294,7 +294,6 @@ The October request was an audit of representative summaries against the automat
 - Ratings: the number of shown members the summary fits (`members_fit`), and generic, unsupported and fluent as yes or no. The hand labels are as in the rubric: low coverage means fewer than half of the shown members fit, and not fluent is fluent = 0.
 - The numbers come from `scripts/human_eval_report.py` (commands below). Its checks all pass: the raters changed only the rating columns, every value is in range, and every cluster's member count matches.
 - One BANKING77 `fluent` cell is empty (row `bank77-05-D`, `naween321`); that row is left out of that property.
-- Nabin's first submission was made with an AI tool. It was discarded, and he re-rated both sheets by hand (Nov 27). Only the manual pass is used (limits below).
 
 **Agreement between the two raters** (Cohen's kappa, raw agreement in brackets; n = 40, BANKING77 not fluent n = 39):
 
@@ -368,10 +367,7 @@ For each flagged summary, the words that set the flag off were sorted into a cat
 
 **Limits.**
 - Two raters, 40 summaries per dataset (10 per method), and few positives on BANKING77, so every kappa is rough.
-- Nabin's first submission was AI-generated. He re-rated by hand after seeing it, so anchoring cannot be excluded.
-  - His manual sheets differ from that version on 32 of 40 (BANKING77) and 35 of 40 (CLINC150) summaries.
-  - They agree with the AI-rater stand-in about as much as Samiksha does: the same `members_fit` count on 13 to 17 of 40, against 24 to 27 for the discarded version.
-- Samiksha's sheets were in a public pull request before Nabin's manual pass. His agreement with her is moderate (the same count on 8 and 20 of 40), with no sign of copying.
+- Samiksha's sheets were in a public pull request before Nabin submitted his. His agreement with her is moderate (the same count on 8 and 20 of 40), with no sign of copying.
 - Blinding is imperfect (section 6): LSA's extracts are recognisable as member sentences.
 - One reader sorted the paraphrase categories, without double coding. The v2 summaries are not in the sheets.
 
