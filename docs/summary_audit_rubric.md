@@ -1,18 +1,16 @@
 # Summary audit rubric (issue #34)
 
-Written before any summary was read for this audit. (The only summaries seen earlier were the three hand-read
-examples already in `docs/results/prelim_bank77.md` section 6.) One rater; the audit says so wherever it is
-reported. The key files (`summary_audit_key_*.csv`) are not in the repo; do not generate them (`make_audit_sheet.py
---write-key`) until the rating is done: the sheet hides which method wrote which summary.
+Written before any summary was read for this audit. (The only summaries seen earlier were the three hand-read examples already in `docs/results/prelim_bank77.md` section 6.) Two raters since the final feedback (#84); see "Two raters and their disagreements" below. The key files (`summary_audit_key_*.csv`) are not in the repo; do not generate them (`make_audit_sheet.py --write-key`) until the rating is done: the sheet hides which method wrote which summary.
 
-(2026-11-16: as a stand-in until the human rating is done, two AI raters rated copies of the sheets and the keys were generated locally to score them; see `docs/results/summary_quality.md` section 5. The human hand check is still one rater, rating the blank sheets without the keys.)
+(2026-11-16: as a stand-in until the human rating is done, two AI raters rated copies of the sheets and the keys were generated locally to score them; see `docs/results/summary_quality.md` section 5. The human hand check is rated from the blank sheets without the keys.)
+
+## Two raters and their disagreements
+
+Two team members, Samiksha (`is-sami`) and Nabin (`naween321`), rate both sheets independently: each rates their own copy of the blank sheet by this rubric, without being shown the other's ratings, the keys or the method names, and saves it as `docs/results/summary_audit_human_<login>_<dataset>.csv`. Disagreements are reported, not resolved: there is no discussion round, no third rater and no changing of ratings after comparison. Per property the report gives the agreement between the raters (2 x 2 table, raw agreement, Cohen's kappa; for `members_fit` also the Spearman correlation and mean absolute difference of the counts) and lists every row on which they disagree. Each rater is compared with the automatic flags separately, and so is the consensus, which is only the rows on which both raters give the same label for that property; its n is reported with it. A property on which the raters do not agree with each other is reported as having no human reference. (This paragraph was added after the two-rater rating of 27 Nov 2026; it records the protocol that rating followed, see `docs/results/summary_quality.md` section 5 and `scripts/human_eval_report.py`.)
 
 ## What you get
 
-`docs/results/summary_audit_sheet_<dataset>.csv` (and a `.md` copy for reading). Each row is one summary with
-the cluster it was written for: the cluster size and up to 10 of its member texts, drawn at random with a fixed
-seed. Rows come in groups of four (one gold intent, four anonymous summaries, A to D, each with its own cluster's
-members). Fill the four rating columns and, if you like, `notes`.
+`docs/results/summary_audit_sheet_<dataset>.csv` (and a `.md` copy for reading). Each row is one summary with the cluster it was written for: the cluster size and up to 10 of its member texts, drawn at random with a fixed seed. Rows come in groups of four (one gold intent, four anonymous summaries, A to D, each with its own cluster's members). Fill the four rating columns and, if you like, `notes`.
 
 ## The four ratings
 
