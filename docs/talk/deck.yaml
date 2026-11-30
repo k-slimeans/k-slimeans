@@ -122,27 +122,64 @@ slides:
 
 # ---------------------------------------------------------------------------------------------- Part 2 (Samiksha and Nabin, 3 min)
 
+# Split: Samiksha presents the left column of 2.1 (summaries as centroids), Nabin the right (LLM-assisted
+# clustering and its cost); 2.2 is shared. Every "TODO(Nabin)" line below is Nabin's to fill in from his
+# half of docs/related_work_notes.md (#80, #105).
+
 - id: "2.1"
   part: 2
   speaker: "Samiksha, Nabin"
   minutes: 1.5
-  type: placeholder
+  type: two_column
   title: "Closest work"
-  todo: "TODO(#80): the closest work on summary or prototype centroids and on LLM-assisted clustering, with its cost."
-  sources: ["#80", "docs/related_work_notes.md (once merged)"]
+  left:
+    heading: "Summaries as centroids (Samiksha)"
+    items:
+      - "**Diaz-Rodriguez (ICLR 2026)**: replaces k-means centroids with embedded summaries every few iterations; extractive or large LLMs, none under 10B"
+      - "**NILC (2026)**: an LLM summary per cluster as a \"semantic centroid\", used beside the numeric one; API models"
+      - "**HERCULES (2025)**: a local Gemma-3-4B writes cluster summaries, which are embedded to build the next level of a hierarchy"
+      - "Elsewhere the text is the end product: cluster labels and descriptions (GoalEx, TopicGPT, Clio)"
+  right:
+    heading: "LLM-assisted clustering and its cost (Nabin)"
+    items:
+      # TODO(Nabin): replace these three lines with your closest cost-side papers (one line each, what they do and what they cost).
+      - "TODO(Nabin): **ClusterLLM (2023)**: LLM triplet and pairwise questions under a query budget"
+      - "TODO(Nabin): **Cequel** and **few-shot LLM clustering (Viswanathan 2024)**: what they spend LLM calls on"
+      - "TODO(Nabin): small-model LLM clustering (e.g. bag-of-texts, SPILL), and which papers report compute cost"
+  source: "Related work · docs/related_work_notes.md (#80) · sec/4_lit_review.tex"
   notes: |
-    [1:30] TODO(#80, Samiksha and Nabin).
+    [0:45, Samiksha]
+    - The base paper is the method we build on. Its summarizers are extractive or large LLMs; it never tried a model under 10B.
+    - NILC is the closest follow-up: it also embeds an LLM summary of each cluster, but adds it next to the numeric centroid instead of replacing it.
+    - HERCULES does use a small local model (Gemma-3-4B) for cluster summaries, but to build a hierarchy, not as centroids inside k-means.
+    - Most other work treats the generated text as the final label or description, not as something fed back into the clustering.
+    Handoff: "Nabin, on the cost side."
+    [0:45, Nabin]
+    TODO(Nabin): your papers in one or two sentences each, and what they report about cost.
 
 - id: "2.2"
   part: 2
   speaker: "Samiksha, Nabin"
   minutes: 1.5
-  type: placeholder
+  type: bullets
   title: "What we add"
-  todo: "TODO(#80): what this project adds over that work: small local models, the step-1 replay and swap test, cost against the extractive summarizer."
-  sources: ["#80"]
+  items:
+    - "**Small local summarizers**: Qwen3 0.6B, 1.7B and 4B, run locally, against the extractive summarizer"
+    - "**Replacement inside Lloyd**: the summary replaces the centroid, as in the base paper, not added beside it as in NILC"
+    - "**What one replacement does**: the step-1 replay and swap test; the base paper reports only final results"
+    - "**Paired seeds** on a shared initialization, so each method is compared on the same starting point"
+    # TODO(Nabin): check this line against your notes; add how prior work reports cost (e.g. the base paper's
+    # anecdotal "under $1" for GPT-4o) once #10 has the dollar figures.
+    - "**Measured cost** per summarizer, against the extractive one (TODO(Nabin): how prior work reports cost)"
+  source: "Related work · docs/related_work_notes.md (#80) · sec/4_lit_review.tex, What we add"
   notes: |
-    [1:30] TODO(#80, Samiksha and Nabin). End with the handoff to Cooper: "So what does a replacement actually do?"
+    [0:45, Samiksha]
+    - The question no one we found has asked: is a small, locally run generative summarizer a better centroid than an extractive one?
+    - First two bullets: small local models, and the summary really replaces the centroid.
+    - Third bullet: we look inside a single replacement step, which the base paper doesn't report.
+    [0:45, Nabin]
+    TODO(Nabin): paired seeds and measured cost; why cost matters for choosing a summarizer.
+    End with the handoff to Cooper: "So what does a replacement actually do?"
 
 # ---------------------------------------------------------------------------------------------- Part 3 (Cooper, 8 min)
 
@@ -406,56 +443,98 @@ slides:
   part: 4
   speaker: Samiksha
   minutes: 1
-  type: placeholder
+  type: bullets
   title: "Four scores, kept separate"
-  todo: "Fluency, coverage, genericity, unsupported content: what each measures and why they are not merged."
-  sources: ["summary_quality.md §2 (definitions)"]
+  items:
+    - "**Coverage**: the share of the cluster's members whose nearest summary is this one. Flagged below 0.5."
+    - "**Genericity**: a duplicate or near-duplicate of another summary, talk about \"the cluster\", or closer to another cluster's members than to its own."
+    - "**Unsupported content**: content words, numbers or names that appear in no member. Lexical, so a paraphrase can count."
+    - "**Fluency**: no question mark, echoes the prompt, copies a member, markup, empty. Says nothing about content."
+    - "Not merged into one number; thresholds fixed before any hand rating."
+  source: "CLINC150, BANKING77 · all summary steps · definitions — summary_quality.md §2"
   notes: |
-    [1:00] TODO(Samiksha).
+    [1:00] Why four separate scores: a summary can read well and still describe the wrong thing, so fluency is scored apart from content.
+    - One sentence per score, in plain language.
+    - The unsupported score counts words, so it can punish a paraphrase. That comes back on slide 4.5.
 
 - id: "4.2"
   part: 4
   speaker: Samiksha
   minutes: 1
-  type: placeholder
+  type: bullets
   title: "Readable is not representative"
-  todo: "36% to 44% of the fluent Qwen3 summaries fail coverage or specificity (LSA 14%); what happens to their clusters."
-  sources: ["synthesis.md §12", "summary_quality.md §3, §4"]
+  items:
+    - "Of the summaries that pass every fluency check, **36% to 44%** of the Qwen3 ones fail coverage or genericity (LSA: 14%)."
+    - "The clearer prompt doesn't change that share: old against v2, 0.6B 0.36 / 0.36, 1.7B 0.39 / 0.44, 4B 0.38 / 0.40."
+    - "Their clusters lose 0.20 to 0.45 more of their members than fluent summaries that pass, largely by construction."
+    - "Their members aren't detectably worse off: the purity change against plain Lloyd differs by −0.04 to +0.05 (a drop of about 0.1 isn't excluded)."
+  source: "CLINC150 · step 1 · LSA, Qwen3 old and v2 · 5 seeds · association — synthesis.md §12"
   notes: |
-    [1:00] TODO(Samiksha). Don't repeat slide 3.4; point back to it.
+    [1:00] 
+    - The professor's point: a summary can be readable and still a poor representative. Here is how often that happens.
+    - The prompt changes which summaries are fluent, not how many fluent ones are poor.
+    - Don't repeat slide 3.4; point back to it: whether losing members helps depends on how mixed the cluster was.
 
 - id: "4.3"
   part: 4
   speaker: Samiksha
   minutes: 1
-  type: placeholder
+  type: stat_table
   title: "The human evaluation: two blind raters, 40 summaries per dataset"
-  todo: "Two team members, blind to the method, rubric written first. Rater agreement (kappa, CLINC150 / BANKING77): low coverage 0.70 / 0.36; generic 0.07 / −0.09; unsupported 0.26 / −0.10; not fluent 0.06 / 0.25. Most of the generic and not-fluent split is over LSA's five-sentence extracts."
-  sources: ["summary_quality.md §5", "docs/summary_audit_rubric.md"]
+  table:
+    caption: "Agreement between the two raters, Cohen's kappa (raw agreement) · each summary read against 10 of its members, method hidden, rubric fixed first"
+    columns: ["Property", "CLINC150", "BANKING77"]
+    rows:
+      - ["Low coverage", "0.70 (0.85)", "0.36 (0.78)"]
+      - ["Generic", "0.07 (0.50)", "−0.09 (0.62)"]
+      - ["Unsupported", "0.26 (0.65)", "−0.10 (0.80)"]
+      - ["Not fluent", "0.06 (0.75)", "0.25 (0.67)"]
+  callout: "Coverage is where the raters agree. Generic and fluent split them, mostly over LSA's five-sentence extracts."
+  source: "CLINC150, BANKING77 · last summary step · 4 methods · seed 0 · measurement — summary_quality.md §5 · docs/summary_audit_rubric.md"
   notes: |
-    [1:00] TODO(#34, Samiksha).
+    [1:00] 
+    - Who rated (Me and Nabin), what we saw (10 members per summary, no method names), and that the rubric was written first.
+    - Kappa: 1 is perfect agreement, 0 is chance level.
+    - On CLINC150 we gave the same low-coverage label to 34 of 40 summaries.
+    - Where we split: I marked LSA's extracts generic and not fluent; Nabin didn't.
 
 - id: "4.4"
   part: 4
   speaker: Samiksha
   minutes: 1
-  type: placeholder
+  type: bullets
   title: "Human judgments against the automatic scores"
-  todo: "Where both raters agree, against the flags (kappa, CLINC150): low coverage 0.48, generic 0.48 (20 summaries), unsupported −0.20, not fluent −0.06. The fluency proxy is stricter than both raters on the Qwen3 summaries."
-  sources: ["summary_quality.md §5"]
+  items:
+    - "Where both raters agree, against the flags (kappa, CLINC150): low coverage **0.48** (n 34), generic **0.48** (n 20), unsupported −0.20 (n 26), not fluent −0.06 (n 30)."
+    - "**Coverage** has a stable human reading, and the flag is a little stricter than us (23 flagged, 18 and 18 by the raters)."
+    - "**Generic** has no human reference: the raters disagree with each other, so the flag is read as its own definition."
+    - "**Fluency**: the proxy flags 9 Qwen3 summaries that both raters read as fluent; it is stricter than a reader."
+    - "BANKING77: every flag is rare (1 to 7 of 40), so its kappas rest on a handful of summaries."
+  source: "CLINC150, BANKING77 · last summary step · 4 methods · seed 0 · measurement — summary_quality.md §5"
   notes: |
-    [1:00] TODO(#34, Samiksha).
+    [1:00]
+    - "Consensus" means only the summaries on which we both gave the same label.
+    - What this means for the rest of the talk: trust the coverage score most; read genericity as a definition, not a judgment.
 
 - id: "4.5"
   part: 4
   speaker: Samiksha
   minutes: 1
-  type: placeholder
+  type: bullets
   title: "Does the unsupported-content flag punish paraphrases?"
-  todo: "Partly. Of 9 flagged CLINC150 summaries: 2 paraphrases and 2 generalisations (3 judged supported by both raters), 5 cluster talk, none invented. Rater-only ‘unsupported’ marks are mostly words in members the raters were not shown (17 of 23)."
-  sources: ["summary_quality.md §5"]
+  items:
+    - "**Partly.** Of the 9 flagged CLINC150 summaries: 2 paraphrases, 2 generalisations, 5 talk about the cluster, **none invented**."
+    - "Both raters judged 3 of the 4 paraphrases and generalisations supported."
+    - "Cluster talk (\"What is the main topic of the following cluster of questions?\") is flagged only because \"cluster\", \"topic\" and \"main\" occur in no member."
+    - "When a rater marked unsupported and the flag stayed silent, 17 of 23 times the words were in members the rater wasn't shown."
+    - "So read the flag as \"words outside the members' vocabulary\", not as invented content."
+  source: "CLINC150, BANKING77 · last summary step · 4 methods · seed 0 · measurement — summary_quality.md §5"
   notes: |
-    [1:00] TODO(#34, Samiksha).
+    [1:00] 
+    - This was the professor's direct question.
+    - Example paraphrase that got flagged: "express my gratitude and appreciation" for thank-you requests.
+    - The raters split on whether talk about the cluster counts as unsupported (you marked all 5, Nabin none).
+    Transition to part 5: "Those are the scores. Here is what a summary actually did to two clusters."
 
 # ---------------------------------------------------------------------------------------------- Part 5 (Samiksha, 2 min)
 
@@ -463,23 +542,56 @@ slides:
   part: 5
   speaker: Samiksha
   minutes: 1
-  type: placeholder
-  title: "A cluster a summary helped"
-  todo: "A worked cluster: summary, movement, assignments, outcome. The mixed-cluster case of slide 3.4."
-  sources: ["synthesis.md §12 (worked examples)", "synthesis_case_studies.md (#50)"]
+  type: two_column
+  title: "A cluster a summary helped: it covered one half, the other half left"
+  left:
+    heading: "Before (old 4B, cluster 129)"
+    items:
+      - "183 members, purity 0.57: **traffic** 57%, **travel alert** 37%"
+      - "Summary: \"What are the current travel alerts for various countries and regions?\""
+      - "It covers travel alerts and misses traffic"
+  right:
+    heading: "After the step"
+    items:
+      - "114 members left, the sampled ones mostly traffic, going to a traffic cluster"
+      - "13 arrived, mostly travel alerts"
+      - "Members' purity +0.35 over plain Lloyd"
+      - "The mixed-cluster case of slide 3.4"
+  source: "CLINC150 · step 1 · old 4B · seed 0 · measurement — synthesis_case_studies.md (Helped 5) · review_packets/case_studies_step1_seed0.md"
   notes: |
-    [1:00] TODO(#50 case studies, Samiksha).
+    [1:00] 
+    - The cluster mixed two intents.
+    - The summary described only one of them, so the other group moved to a cluster of its own intent.
+    - Both halves ended up purer. This is the mixed-cluster case from Cooper's slide 3.4.
+    - Even task-talk summaries helped mixed clusters (Helped 3, Helped 7): a bad summary can still help a messy cluster.
 
 - id: "5.2"
   part: 5
   speaker: Samiksha
   minutes: 1
-  type: placeholder
-  title: "A cluster a summary hurt"
-  todo: "A worked cluster where a readable summary dissolved a good cluster."
-  sources: ["synthesis.md §12", "synthesis_case_studies.md (#50)"]
+  type: two_column
+  title: "A cluster a summary hurt: a readable, on-topic summary, and the cluster still dissolved"
+  left:
+    heading: "Before (old 4B, cluster 29)"
+    items:
+      - "131 members, purity 0.98: almost all **next song**"
+      - "Summary: \"What are the common ways to request the next song in a playlist?\""
+      - "Readable and on topic"
+  right:
+    heading: "After the step"
+    items:
+      - "111 members left, to a cluster mostly about **what song** is playing"
+      - "237 arrived, mostly play music and update playlist"
+      - "Members' purity −0.98 against plain Lloyd"
+      - "In 4 other hurt cases the summary fit, few members left, and arrivals took over"
+  source: "CLINC150 · step 1 · old 4B · seed 0 · measurement — synthesis_case_studies.md (Hurt 2 to 6) · review_packets/case_studies_step1_seed0.md"
   notes: |
-    [1:00] TODO(#50 case studies, Samiksha).
+    [1:00]
+    - A pure cluster can only lose purity (slide 3.4), and here it lost almost all of it.
+    - The summary looked good, and the cluster was still hurt. A good-looking summary doesn't protect a cluster.
+    - In Hurt 3 to 6 the summaries fit too: few members left, but a large number of unrelated members arrived.
+    - Scope: these 20 cases are the extremes of one measure, from one seed and one step, not a random sample.
+    Transition to Nabin: "So why isn't the larger model better here? Nabin."
 
 # ---------------------------------------------------------------------------------------------- Part 6 (Nabin, 4 min)
 
