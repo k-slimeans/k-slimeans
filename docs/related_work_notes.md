@@ -200,4 +200,133 @@ Our four points of difference, used below: **(S)** small local summarizers (Qwen
 
 ## Nabin (`naween321`): cost-aware and small-model LLM clustering
 
-TODO (Nabin): ClusterLLM, Cequel and similar query-budget methods; few-shot or small-model LLM clustering; papers that report the compute cost of LLM-in-the-loop clustering. Leads from Samiksha's search are in flag 5 above.
+### Flags for Section 2 (read these first)
+
+Search update: November 30, 2026. Followed the three leads in Samiksha's flag 5, the ClusterLLM/Cequel/few-shot literature named in #80, and related references. Used ACL Anthology and arXiv HTML versions, with venue metadata where available. Reconciled against the supplied October 28 revision of `sec/4_lit_review.tex` and `sec/SummaryCentroid.bib`. Existing keys are reused for ClusterLLM, Cequel and Viswanathan et al.; five new entries are supplied below. The supplied manuscript already removes priority claims.
+
+1. **Cost-aware LLM clustering is already established.** ClusterLLM reports API expenditure, Cequel compares methods under query budgets, and Viswanathan et al. explicitly compare API feedback with human-labeling cost. Do not claim that this project introduces cost-quality analysis to LLM-assisted clustering.
+2. **Small-model clustering is not new.** SPILL uses Qwen2.5-7B-Instruct as a selector; HERCULES (Samiksha's paper 3) uses local Gemma-3-4B for hierarchical summaries. Neither establishes sub-8B generated summaries replacing the numerical centroid repeatedly inside Lloyd. Keep the gap restricted to that mechanism and the reviewed literature.
+3. **GPKmeans (October 2026 preprint) is a particularly important overlap.** It evaluates a SummaryCentroids baseline with five matched seeds, stored outputs, LLM call counts and downstream runtime. Thus neither matched seeds nor cost reporting nor replay in broad terms is unique. Its runtime excludes offline generation, and its main method uses constraints, not summary replacements. The summarizer checkpoint for its stored SummaryCentroids outputs is not established by the inspected protocol; do not infer it from the constraint-generation model. Check the baseline artifacts before making a stronger sub-8B absence claim.
+4. **Cost units are not interchangeable.** Query counts, API dollars, hardware descriptions and downstream solver time do not measure the same workload. Our contribution is a controlled comparison of local generative summarizers against LSA with logged tokens and timing provenance, paired outcomes, and replacement-level diagnostics. Rental-equivalent and hosted API dollars are estimates, not bills; do not compare them directly with another paper's API expenditure as a benchmark result.
+
+### Papers
+
+**1. Zhang, Wang and Shang (2023), *ClusterLLM: Large Language Models as a Guide for Text Clustering*, EMNLP 2023** (`zhang2023clusterllm`; [paper](https://aclanthology.org/2023.emnlp-main.858/); [full text](https://arxiv.org/html/2305.14871))
+- *What it does:* selects ambiguous triplets for ChatGPT feedback and uses that feedback to train a smaller embedding model. Pairwise queries guide the desired clustering granularity through a hierarchy.
+- *Cost:* the abstract reports approximately $0.60 per dataset on average over 14 datasets; this is API-query expenditure, not end-to-end local GPU cost.
+- *Difference (S/R/P/C):* the small model is an embedder, not our local generative summarizer. Guidance changes representations and granularity rather than replacing means with summaries. Our comparison pairs fixed starting partitions and measures summarizer overhead against LSA; the paper's query-cost comparison is a different accounting boundary.
+- *Contradiction:* **weakens** broad claims that cost-efficient LLM clustering or small-model assistance is new; not a counterexample to the narrow replacement claim.
+
+**2. Wang, Zhang, Yang and Xu (2025), *Cequel: Cost-Effective Querying of Large Language Models for Text Clustering*, CIKM 2025** (`wang2025cequel`; [publisher](https://doi.org/10.1145/3746252.3761074); [full text](https://arxiv.org/html/2504.15640))
+- *What it does:* EdgeLLM and TriangleLLM select informative pairs or triplets to obtain must-link/cannot-link constraints. Weighted constrained clustering uses the resulting evidence to form partitions.
+- *Cost:* evaluates equal query budgets; the introduction reports 73.1% accuracy on Tweet at $0.0185 in GPT-4o-mini calls. Appendix D compares hosted model choices and their costs. These are task-specific API results.
+- *Difference (S/R/P/C):* the queried models act as constraint oracles, not local summary generators. The constraints guide the solver instead of becoming centroid embeddings. Query-budget comparisons differ from our same-start, paired summarizer comparison with runtime and tokens against LSA.
+- *Contradiction:* **weakens** any general claim that cost-quality trade-offs or selecting cheaper LMs for clustering have not been studied.
+
+**3. Viswanathan et al. (2024), *Large Language Models Enable Few-Shot Clustering*, TACL** (`viswanathan2024`; [paper](https://aclanthology.org/2024.tacl-1.18/); [full text](https://arxiv.org/html/2307.00524))
+- *What it does:* studies LLM assistance before clustering through keyphrase expansion, during clustering through pairwise constraints, and after clustering through correction of uncertain assignments. The method uses a few examples to communicate expert intent.
+- *Cost:* Table 5 and Section 5.5 report pseudo-labeling expenses and compare them with human feedback. For OPIEC59k, 20,000 GPT-3.5 pair labels cost $41; the authors estimate fewer than 700 human labels for the same wage budget.
+- *Difference (S/R/P/C):* GPT-3.5 feedback is not a local sub-8B summary centroid. Even the during-clustering variant changes constraints rather than replacing centers. Their cost experiment concerns annotation feedback, whereas ours pairs initial partitions and compares the summarization overhead and resulting quality with LSA.
+- *Contradiction:* **weakens** any assertion that the value of extra LLM expenditure in clustering was previously unexamined.
+
+**4. Lin, Hasibi and Verberne (2025), *SPILL: Domain-Adaptive Intent Clustering based on Selection and Pooling with Large Language Models*, Findings of ACL 2025** (`lin2025spill`; [paper](https://aclanthology.org/2025.findings-acl.812/); [full text](https://arxiv.org/html/2503.15351))
+- *What it does:* retrieves candidate utterances near a seed, then asks an LM to select candidates sharing its intent. Pooling their representations improves the input vectors for clustering without fine-tuning the embedder.
+- *Cost:* Section 5.1 tests Qwen2.5-7B-Instruct, Llama3.1-8B-Instruct and Gemma-2-9b-it. Table 5 reports five-run means and standard deviations. Avoiding fine-tuning is an efficiency argument; a comparable per-summarizer GPU-dollar accounting was not identified.
+- *Difference (S/R/P/C):* overlaps with small open-weight LM use, including a sub-8B checkpoint, but the LM selects neighboring utterances rather than writing a replacement centroid. Repeated runs are not by themselves evidence of paired shared initial partitions. The cost boundary is different from our LSA comparison.
+- *Contradiction:* **weakens** broad small-model clustering novelty, not the narrow summary-replacement gap.
+
+**5. Lin, Hasibi and Verberne (2026), *LLMs Enable Bag-of-Texts Representations for Short-Text Clustering*, ACL 2026** (`lin2026bagoftexts`; [paper](https://aclanthology.org/2026.acl-long.291/); [full text](https://arxiv.org/html/2510.06747); preprint first posted 2025)
+- *What it does:* LeBoT builds new representations from LM selections among representative texts, rather than relying only on dense embeddings. The resulting vectors are clustered; an MLP can approximate the representations for the rest of a corpus.
+- *Cost:* Section 5.2 specifies Gemma-2-9B as the main LM and A100/H100 hardware. Appendix J describes the reduced LM-guided subset: 3,080 of 13,083 BANKING77 examples and 4,500 of 22,500 CLINC150 examples in the full-data experiment. This is workload reduction, not a matched local GPU-dollar comparison.
+- *Difference (S/R/P/C):* open-weight models and compute-aware representation construction overlap with our motivation, but the main checkpoint is 9B and the selections alter data representations, not centroid summaries. The reviewed results do not establish our specific paired-start LSA cost comparison.
+- *Contradiction:* **weakens** broad claims about efficient local-model clustering. Cite the published 2026 version rather than counting the 2025 preprint separately.
+
+**6. Jia et al. (2026), *Optimized Algorithms for Text Clustering with LLM-Generated Constraints*, AAAI 2026** (`jia2026optimized`; [preprint](https://arxiv.org/abs/2601.11118); [full text](https://arxiv.org/html/2601.11118))
+- *What it does:* queries sets of examples to generate must-link and cannot-link evidence instead of querying each pair independently. A penalty-based clustering procedure accommodates noisy constraints.
+- *Cost:* the query-count experiment (Table 1) reports at least a 20-fold reduction in queries over the tested baseline across constraint ratios and datasets. This is not a 20-fold measured wall-clock or monetary saving.
+- *Difference (S/R/P/C):* LM-generated constraints are inputs to an altered clustering objective; they are not local generated centroid summaries. The reported query efficiency is not the same as measuring a fixed-encoder, paired-start replacement experiment against an extractive summarizer.
+- *Contradiction:* **weakens** claims that reducing LM computation in clustering is unexplored; no direct contradiction of the replacement mechanism.
+
+**7. Nie et al. (2026), *Efficient Group-Penalty k-means for Text Clustering with Noisy LLM-Generated Constraints*, arXiv preprint** (`nie2026gpkmeans`; [paper](https://arxiv.org/abs/2610.38605); [full text](https://arxiv.org/html/2610.38605))
+- *What it does:* forms normalized group penalties from sparse, potentially noisy LM-generated constraints and optimizes a regularized k-means objective using cached local updates. It compares against a periodically updated SummaryCentroids baseline as well as constraint-based methods.
+- *Cost:* Sections 6.1.5 and 6.2.4 report five matched seeds where applicable, stored LM outputs, 1,435 offline GPKmeans calls versus 1,512 SummaryCentroids calls across nine datasets, and 3.43 s mean downstream GPKmeans runtime. Offline generation is excluded from runtime.
+- *Difference (S/R/P/C):* the main algorithm uses DeepSeek-V4-Flash constraints, not local summary replacement; its SummaryCentroids baseline does overlap with R and its matched seeds overlap with P. Cached-output solver timing and call counts overlap with C but do not include the same measured generation workload or LSA comparison. The baseline summary model size remains unverified here.
+- *Contradiction:* **important partial overlap** with claims about paired comparisons, replay and measured cost. Cite explicitly; do not claim these practices are unprecedented. The narrow sub-8B claim remains conditional on checking the baseline checkpoint.
+
+**8. Li, Su, Huang and Yang (2025), *Co-Evolving LLMs and Embedding Models via Density-Guided Preference Optimization for Text Clustering*, EMNLP 2025** (`li2025coevolving`; [paper](https://aclanthology.org/2025.emnlp-main.241/))
+- *What it does:* generates candidate interpretations of text, selects useful ones using density information, and preference-tunes the LM. Contrastive training of the embedder and LM training alternate to improve clustering representations.
+- *Cost:* the method involves iterative model training, unlike our inference-only runs; a directly comparable per-summarizer cost figure was not verified from the inspected source. Do not equate its training budget with our inference measurements.
+- *Difference (S/R/P/C):* co-training changes both the LM and embedder, whereas our fixed checkpoints and encoder generate summary replacements inside Lloyd. The inspected source does not establish the same paired initialization and extractive cost control. Exact model sizes and training costs should be checked in the full paper before adding numerical claims.
+- *Contradiction:* **related** iterative LM-assisted clustering; weakens any claim that iteration with an LM is itself new, not evidence of the specific replacement mechanism.
+
+### What this changes about "What we add"
+
+- The reviewed cost-aware literature already includes informative-query selection, few-shot pseudo-labeling, open-weight LM-assisted representations, and constraint-based clustering. Cost and small models are established research directions.
+- Our specific question is whether generated summaries from Qwen3 0.6B, 1.7B and 4B are useful replacements for centroids within the summary-as-centroid loop, relative to numerical k-means and extractive LSA. We use shared initial partitions, paired differences, step-level movement diagnostics and a swap intervention. Do not call paired seeds, replay or compute reporting novel in isolation.
+- The current evidence does not establish a reliable model-size threshold or a universal benefit from local generative summarization. It also does not compare hosted large-model clustering quality under the same protocol. Cost estimates do not substitute for such a comparison.
+- Suggested wording for Section 2: *Prior work has reduced the cost of LM-assisted clustering through informative queries, pseudo-labeling and representation refinement (ClusterLLM, Cequel, Viswanathan et al., SPILL and LeBoT). Recent constraint-based work also reports matched-seed comparisons and solver timing against a summary-centroid baseline (GPKmeans). We instead focus on inference-only, sub-8B local generative summarizers whose embedded summaries repeatedly replace numerical centroids in Lloyd's algorithm, and evaluate the resulting partition changes and measured summarizer overhead relative to LSA. Within the papers reviewed, we did not identify a confirmed prior study of this particular combination; the model used for the stored SummaryCentroids baseline in GPKmeans requires further verification.*
+
+### Direct audit of the supplied Section 2
+
+| Paragraph | Assessment | Recommended action |
+|---|---|---|
+| The base method | No direct contradiction found by this cost-side review. The absence of small generative summarizers refers specifically to Diaz-Rodriguez, not all prior work. | Retain the narrow wording; distinguish graceful degradation as an argument rather than a proven guarantee. |
+| Generated text as a representation | The description of Viswanathan et al. broadly holds, but generated keyphrases are only one of three forms of guidance. The blanket end-product sentence is too broad, as Samiksha's flags 3–4 demonstrate. | Keep IDAS and Viswanathan citations; mention constraints and post-hoc correction separately, and distinguish Nakshatri's reassignment and NILC's joint centroid from repeated replacement. |
+| LLM guidance under a query budget | ClusterLLM and Cequel are correctly identified as close work. The sentence contrasting their query reduction with our model-size variation is incomplete: Cequel also compares model choices and reports monetary costs. GPKmeans and Jia et al. expand the relevant cost-aware literature. | Retain existing keys; add the constraint and small-model papers, and contrast the role of the LM and the cost-accounting boundary rather than suggesting that prior work does not measure cost. Keep the adaptive schedule explicitly planned, not evaluated. |
+| What we add | The empirical question is appropriately narrow and already disclaims priority. HERCULES and SPILL do not directly contradict the repeated replacement claim; GPKmeans uses a summary-centroid baseline whose checkpoint is not verified here. | Replace the future-review sentence with the completed, bounded review and its unresolved checkpoint caveat. Retain paired initialization, replacement diagnostics and measured summarizer overhead as design features, not priority claims. |
+
+### Bibliography reconciliation
+
+Reuse `zhang2023clusterllm`, `wang2025cequel`, and `viswanathan2024` from the supplied bibliography. The previous proposed key `viswanathan2024fewshot` is unnecessary. The existing Cequel author order differs from the metadata recorded in the earlier review (Wang, Zhang, Yang, Xu); Cooper should check the publisher record and correct the existing entry rather than add a duplicate. No changes to the Overleaf bibliography are made here. The five keys below do not collide with the supplied bibliography or Samiksha's listed keys.
+
+### BibTeX (Nabin; new entries only)
+
+```bibtex
+@inproceedings{lin2025spill,
+  title = {{SPILL}: Domain-Adaptive Intent Clustering based on Selection and Pooling with Large Language Models},
+  author = {Lin, I-Fan and Hasibi, Faegheh and Verberne, Suzan},
+  booktitle = {Findings of the Association for Computational Linguistics: ACL 2025},
+  year = {2025},
+  pages = {15723--15737},
+  doi = {10.18653/v1/2025.findings-acl.812},
+  url = {https://aclanthology.org/2025.findings-acl.812/}
+}
+
+@inproceedings{lin2026bagoftexts,
+  title = {{LLMs} Enable Bag-of-Texts Representations for Short-Text Clustering},
+  author = {Lin, I-Fan and Hasibi, Faegheh and Verberne, Suzan},
+  booktitle = {Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
+  year = {2026},
+  pages = {6432--6447},
+  doi = {10.18653/v1/2026.acl-long.291},
+  url = {https://aclanthology.org/2026.acl-long.291/}
+}
+
+@inproceedings{jia2026optimized,
+  title = {Optimized Algorithms for Text Clustering with {LLM}-Generated Constraints},
+  author = {Jia, Chaoqi and Wu, Weihong and Guo, Longkun and Lu, Zhigang and Chen, Chao and Ong, Kok-Leong},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year = {2026},
+  url = {https://arxiv.org/abs/2601.11118}
+}
+
+@misc{nie2026gpkmeans,
+  title = {Efficient Group-Penalty {$k$}-means for Text Clustering with Noisy {LLM}-Generated Constraints},
+  author = {Nie, Feiteng and Sun, Yuan and Zhu, Shengkun and Wang, Sheng and Peng, Zhiyong},
+  year = {2026},
+  eprint = {2610.38605},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.DB},
+  url = {https://arxiv.org/abs/2610.38605}
+}
+
+@inproceedings{li2025coevolving,
+  title = {Co-Evolving {LLMs} and Embedding Models via Density-Guided Preference Optimization for Text Clustering},
+  author = {Li, Zetong and Su, Qinliang and Huang, Minhua and Yang, Yin},
+  booktitle = {Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing},
+  year = {2025},
+  pages = {4796--4808},
+  doi = {10.18653/v1/2025.emnlp-main.241},
+  url = {https://aclanthology.org/2025.emnlp-main.241/}
+}
+```
