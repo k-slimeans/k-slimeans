@@ -142,10 +142,9 @@ slides:
   right:
     heading: "LLM-assisted clustering and its cost (Nabin)"
     items:
-      # TODO(Nabin): replace these three lines with your closest cost-side papers (one line each, what they do and what they cost).
-      - "TODO(Nabin): **ClusterLLM (2023)**: LLM triplet and pairwise questions under a query budget"
-      - "TODO(Nabin): **Cequel** and **few-shot LLM clustering (Viswanathan 2024)**: what they spend LLM calls on"
-      - "TODO(Nabin): small-model LLM clustering (e.g. bag-of-texts, SPILL), and which papers report compute cost"
+      - "**ClusterLLM (2023)**: selected triplets and pairs guide embeddings and granularity; about $0.60 per dataset"
+      - "**Cequel (2025)** and **Viswanathan (2024)**: budgeted constraints and few-shot feedback; query or API cost versus quality"
+      - "**SPILL (2025), bag-of-texts (2026)**: LM judgments refine representations; smaller models and scalable inference, not centroid replacement"
   source: "Related work · docs/related_work_notes.md (#80) · sec/4_lit_review.tex"
   notes: |
     [0:45, Samiksha]
@@ -155,7 +154,7 @@ slides:
     - Most other work treats the generated text as the final label or description, not as something fed back into the clustering.
     Handoff: "Nabin, on the cost side."
     [0:45, Nabin]
-    TODO(Nabin): your papers in one or two sentences each, and what they report about cost.
+    ClusterLLM asks ChatGPT carefully selected triplet and pair questions, reporting about sixty cents per dataset on average. Cequel allocates a limited query budget to constraints, while Viswanathan and colleagues compare few-shot feature refinement, constraints and post-correction, including labeling cost. SPILL uses model judgments to select and pool related utterances, and bag-of-texts builds representations directly from those judgments, including smaller models and scalability. These papers show that cost-aware clustering already exists; our question is different because a locally generated summary actually replaces a center inside Lloyd iterations.
 
 - id: "2.2"
   part: 2
@@ -168,9 +167,7 @@ slides:
     - "**Replacement inside Lloyd**: the summary replaces the centroid, as in the base paper, not added beside it as in NILC"
     - "**What one replacement does**: the step-1 replay and swap test; the base paper reports only final results"
     - "**Paired seeds** on a shared initialization, so each method is compared on the same starting point"
-    # TODO(Nabin): check this line against your notes; add how prior work reports cost (e.g. the base paper's
-    # anecdotal "under $1" for GPT-4o) once #10 has the dollar figures.
-    - "**Measured cost** per summarizer, against the extractive one (TODO(Nabin): how prior work reports cost)"
+    - "**Measured cost**: logged seconds and tokens versus LSA; rental/API estimates and paired ACC gains, beyond query budgets or anecdotal costs"
   source: "Related work · docs/related_work_notes.md (#80) · sec/4_lit_review.tex, What we add"
   notes: |
     [0:45, Samiksha]
@@ -178,7 +175,7 @@ slides:
     - First two bullets: small local models, and the summary really replaces the centroid.
     - Third bullet: we look inside a single replacement step, which the base paper doesn't report.
     [0:45, Nabin]
-    TODO(Nabin): paired seeds and measured cost; why cost matters for choosing a summarizer.
+    We pair methods on the same five starting partitions, so the accuracy difference is measured on comparable initial clusters. Earlier work already reports query budgets and API costs; the base paper also gives an illustrative GPT-4o cost. Our comparison measures summarizer time and token volumes against the extractive LSA alternative, then uses a documented rental rate and API list prices to estimate dollars. We report incremental cost per accuracy point only when the paired interval supports a positive gain. This lets us ask whether generation actually buys enough improvement to justify its extra work.
     End with the handoff to Cooper: "So what does a replacement actually do?"
 
 # ---------------------------------------------------------------------------------------------- Part 3 (Cooper, 8 min)
@@ -597,82 +594,251 @@ slides:
 
 - id: "6.1"
   part: 6
-  speaker: Nabin
+  speaker: "Nabin"
   minutes: 1
-  type: placeholder
+  type: "stat_table"
   title: "Under the clearer prompt, size no longer orders the models"
-  todo: "The size result under both prompts (ACC 0.563 / 0.563 / 0.568 under v2)."
-  sources: ["size_result.md §1", "prompt_test.md §8.7"]
-  notes: |
-    [1:00] TODO(Nabin).
+  table:
+    caption: "CLINC150 · final ACC · mean of five paired seeds"
+    columns:
+    - "Model"
+    - "October"
+    - "Clearer"
+    - "Δ points"
+    rows:
+    - - "0.6B"
+      - "0.541"
+      - "0.563"
+      - "+2.2"
+    - - "1.7B"
+      - "0.570"
+      - "0.563"
+      - "−0.7"
+    - - "4B"
+      - "0.511"
+      - "0.568"
+      - "+5.6"
+  callout: "No detectable ACC or ARI order under v2; 4B has a small NMI edge (+0.006 versus 1.7B)."
+  source: "size_result.md §1 · prompt_test.md §8.7"
+  notes: "[1:00] In October, 1.7B was ahead of 0.6B and 4B, with the largest model last. The clearer prompt changes that\
+    \ pattern: both smaller models finish at about 0.563 and 4B at 0.568. The paired ACC intervals across sizes all include\
+    \ zero. For 4B versus 1.7B the difference is +0.005 with an interval from −0.003 to +0.012. The small NMI advantage of\
+    \ 4B over 1.7B is +0.006 [0.002, 0.011], but the intervals are uncorrected. BANKING77 and BBC also show no separated size\
+    \ difference. These results describe the tested prompts, not a general scaling law."
 
 - id: "6.2"
   part: 6
-  speaker: Nabin
+  speaker: "Nabin"
   minutes: 1.25
-  type: placeholder
+  type: "stat_table"
   title: "What explains it, by kind of evidence"
-  todo: "Prompt (interventional), the 4B's failure modes, the hand-read tags by size and prompt (§2(e)), batch size."
-  sources: ["size_result.md §2(a)–(e)", "size_failure_modes.md"]
-  notes: |
-    [1:15] TODO(Nabin).
+  table:
+    caption: "AI-assisted tags · 25 clusters, step 1, seed 0 · October → clearer"
+    columns:
+    - "Failure mode"
+    - "0.6B"
+    - "1.7B"
+    - "4B"
+    rows:
+    - - "Instruction echo"
+      - "1 → 0"
+      - "1 → 0"
+      - "8 → 0"
+    - - "Cluster talk"
+      - "1 → 0"
+      - "2 → 0"
+      - "9 → 0"
+    - - "One subgroup only"
+      - "13 → 17"
+      - "3 → 12"
+      - "1 → 10"
+    - - "Detail absent in shown members"
+      - "11 → 11"
+      - "10 → 6"
+      - "3 → 2"
+  callout: "Prompt change improved 4B ACC; batching also changes text, but its effect on scores is untested."
+  source: "size_result.md §2(a)–(e) · size_failure_modes.md · cost_timing.md §5"
+  notes: "[1:15] The prompt intervention raises 4B ACC by 5.6 points, but changes several instructions at once. Our AI-assisted\
+    \ tags on 25 matched clusters show why size alone is misleading. The old 4B often talks about the task, while 0.6B more\
+    \ often covers only a subgroup or adds a detail not in the ten displayed members. The clearer prompt eliminates cluster\
+    \ talk in this sample, but subgroup-only tags rise at every size. That does not prove worse overall coverage: task-talk\
+    \ summaries may cover no subgroup at all. The tags were not independently rechecked, and unseen members may support added\
+    \ details. Batch size is another confound: 8, 4 and 1 respectively; switching the smaller models to batch 1 changes 17%\
+    \ and 28% of their step-1 summaries. We did not test the resulting clustering scores. Quote stripping on BANKING77 was\
+    \ not tested either."
 
 - id: "6.3"
   part: 6
-  speaker: Nabin
+  speaker: "Nabin"
   minutes: 1
-  type: placeholder
+  type: "stat_table"
   title: "What five seeds can and cannot separate"
-  todo: "Minimum detectable difference 1.662 × sd; 37 of 45 size gaps fall below it."
-  sources: ["size_result.md §3"]
-  notes: |
-    [1:00] TODO(Nabin).
+  table:
+    caption: "ACC gaps and estimated minimum detectable difference (MDD)"
+    columns:
+    - "Setting"
+    - "Observed gaps"
+    - "MDD"
+    rows:
+    - - "CLINC150 October"
+      - "0.029–0.059"
+      - "0.018–0.029"
+    - - "CLINC150 clearer"
+      - "0.000–0.005"
+      - "0.003–0.010"
+    - - "BANKING77"
+      - "0.003–0.007"
+      - "0.012–0.040"
+    - - "BBC TF-IDF"
+      - "0.003–0.022"
+      - "0.048–0.054"
+  callout: "37 of 45 gaps are below estimated MDD ≈ 1.662 × paired SD. Not detectable ≠ no effect."
+  source: "size_result.md §3 · five paired seeds · uncorrected intervals"
+  notes: "[1:00] With five seeds the paired t-test has four degrees of freedom. At 5% significance and approximate 80% power,\
+    \ the minimum detectable difference is 1.662 times the standard deviation of paired differences. The October ACC gaps\
+    \ exceed their estimated minimum. Most other gaps are smaller: 37 of 45 comparisons fall below it. For the clearer prompt,\
+    \ differences of roughly half an ACC point may be missed. The estimate itself is uncertain with five seeds, and comparisons\
+    \ are not corrected for multiplicity. Seeds vary initial partitions, not the dataset or checkpoint. We cannot conclude\
+    \ equality or a reliable size threshold."
 
 - id: "6.4"
   part: 6
-  speaker: Nabin
+  speaker: "Nabin"
   minutes: 0.75
-  type: placeholder
+  type: "stat_table"
   title: "These three checkpoints, not model size in general"
-  todo: "How the checkpoints differ in training (Qwen3 report), and the scope statement."
-  sources: ["size_result.md §4, §5", "docs/qwen3_sizes_notes.md"]
-  notes: |
-    [0:45] TODO(Nabin).
+  table:
+    caption: "Qwen3 Technical Report · Table 1, §3–4.5"
+    columns:
+    - "Property"
+    - "0.6B"
+    - "1.7B"
+    - "4B"
+    rows:
+    - - "Layers"
+      - "28"
+      - "28"
+      - "36"
+    - - "Query / KV heads"
+      - "16 / 8"
+      - "16 / 8"
+      - "32 / 8"
+    - - "Context capacity"
+      - "32K"
+      - "32K"
+      - "128K"
+    - - "Strong-to-weak distillation"
+      - "Yes"
+      - "Yes"
+      - "Yes"
+  callout: "Shared training recipe; per-checkpoint data and teacher details undisclosed. No isolated parameter-count effect."
+  source: "size_result.md §4–5 · docs/qwen3_sizes_notes.md · arXiv:2505.09388v1"
+  notes: "[0:45] The Qwen report shows the models differ in depth and attention heads as well as parameters. All three use\
+    \ strong-to-weak distillation, but the exact training data and teacher assignments per student are not disclosed. Our\
+    \ input cap is 4,096 tokens, so the advertised context differences do not explain the result. General instruction-following\
+    \ scores rise with size, yet the old 4B performed worst here. We therefore describe these checkpoints, prompts and batch\
+    \ sizes, not a universal model-size effect. Now let us compare their costs."
 
 # ---------------------------------------------------------------------------------------------- Part 7 (Nabin, 3 min)
 
 - id: "7.1"
   part: 7
-  speaker: Nabin
+  speaker: "Nabin"
   minutes: 1
-  type: placeholder
+  type: "two_column"
   title: "What each method costs"
-  todo: "Seconds, tokens and dollars per seed (GPU at $0.242 per hour; API list prices)."
-  sources: ["cost_justification.md §1, §2, §4", "docs/cost_assumptions.md"]
-  notes: |
-    [1:00] TODO(Nabin).
+  left:
+    heading: "CLINC150 · summarizer seconds / rental USD"
+    items:
+    - "**LSA**: 14.8 s / $0.001 (CPU proxy)"
+    - "**October 0.6B / 1.7B / 4B**: 896 / 1,239 / 1,855 s; $0.060 / $0.083 / $0.125 (B)"
+    - "**Clearer 0.6B / 1.7B / 4B**: 373 / 737 / 1,094 s; $0.025 / $0.050 / $0.074 (A/D/A)"
+    - "k-means: no summarizer; zero summarizer seconds"
+  right:
+    heading: "Hypothetical API cost per seed"
+    items:
+    - "≈1.1M input and 8–18k output tokens per SLM run"
+    - "DeepSeek V4 Pro: $1.51–1.55"
+    - "GPT-4o: $2.88–2.96; Claude Sonnet 4.6: $3.48–3.59"
+    - "Rental proxy $0.242/h; A clean, B not idle-checked, D contended. No API quality comparison."
+  source: "cost_justification.md §1–2, §4 · docs/cost_assumptions.md"
+  notes: "[1:00] We measure summarizer seconds rather than total runtime on CLINC150. LSA takes 14.8 seconds; the SLMs take\
+    \ hundreds to almost two thousand seconds. At the reference RTX 3060 rental rate of 24.2 cents per hour, this is about\
+    \ a tenth of a cent for LSA and 2.5 to 12.5 cents for the SLMs. LSA is CPU-only, so that is a rental-time proxy. A means\
+    \ clean GPU timing, B means not idle-checked, and D means contention during the run; we do not correct entire runs using\
+    \ a single-step measurement. Applying API list prices to our logged token volumes gives about $1.51–3.59 per seed. No\
+    \ large-model API run was made, and actual token counts may differ."
 
 - id: "7.2"
   part: 7
-  speaker: Nabin
+  speaker: "Nabin"
   minutes: 1
-  type: placeholder
+  type: "stat_table"
   title: "Cost per ACC point, only where the gain is clear of seed noise"
-  todo: "The gated cost per ACC point over LSA and over k-means; the Pareto view."
-  sources: ["cost_justification.md §3, §4", "cost_justification_pareto.png"]
-  notes: |
-    [1:00] TODO(Nabin).
+  table:
+    caption: "CLINC150 · incremental seconds per ACC percentage point · paired 95% interval gate"
+    columns:
+    - "Method"
+    - "Δ ACC vs k-means"
+    - "s / point"
+    - "vs LSA gate"
+    rows:
+    - - "LSA"
+      - "+0.009"
+      - "16.6"
+      - "—"
+    - - "1.7B old (B)"
+      - "+0.018"
+      - "672.5"
+      - "Not passed"
+    - - "0.6B v2 (A)"
+      - "+0.011"
+      - "334.7"
+      - "Not passed"
+    - - "1.7B v2 (D)"
+      - "+0.012"
+      - "635.3"
+      - "Not passed"
+    - - "4B v2 (A)"
+      - "+0.016"
+      - "676.8"
+      - "Not passed"
+  callout: "Mean cost–quality view: old 0.6B and 4B cost more and score below LSA; no SLM passes the ACC gate against LSA."
+  source: "cost_justification.md §2–4 · cost_justification_table.md · cost_justification_pareto.png"
+  notes: "[1:00] One ACC point means 0.01 in accuracy. We divide incremental summarizer seconds by the gain in points only\
+    \ when the lower end of its paired confidence interval is above zero. LSA gains 0.009 over k-means at 16.6 seconds per\
+    \ point. Some SLMs also gain over k-means, but require hundreds of seconds per point. None passes the gate against LSA\
+    \ on CLINC150. The October 0.6B and 4B are dominated by LSA on mean ACC and logged time. Higher means for other SLMs do\
+    \ not establish a reliable gain. The timing labels matter: A clean, B not idle-checked, D contended. This is a comparison\
+    \ of measured work, not a universal cost-effectiveness threshold."
 
 - id: "7.3"
   part: 7
-  speaker: Nabin
+  speaker: "Nabin"
   minutes: 1
-  type: placeholder
+  type: "two_column"
   title: "A small LM or the extractive summarizer?"
-  todo: "When LSA is the better choice, and when an SLM would be worth it."
-  sources: ["cost_justification.md §3, §4"]
-  notes: |
-    [1:00] TODO(Nabin). Hand back to Cooper for the answer.
+  left:
+    heading: "Choose LSA on this evidence"
+    items:
+    - "CLINC150: **25–84×** less summarizer time than gain-producing SLM rows"
+    - "BANKING77: no detectable SLM ACC gain over LSA"
+    - "BBC TF-IDF: no clear ACC gain"
+    - "No demonstrated CLINC150 ACC benefit over LSA"
+  right:
+    heading: "When an SLM could be worth it"
+    items:
+    - "A repeatable, meaningful gain over LSA, with comparable work and clean timing"
+    - "BBC dense: +0.5–0.6 ACC points for 4B / 1.7B; weak, uncorrected evidence"
+    - "arXiv: one seed, no inferential comparison"
+    - "Current choice is about value here, not universal superiority"
+  source: "cost_justification.md §3–4 · size_result.md §4"
+  notes: "[1:00] On CLINC150 the extra generation time is not justified by a demonstrated gain over LSA. BANKING77 reaches\
+    \ the same conclusion. BBC dense gives a small positive paired ACC difference for 1.7B and 4B, but the evidence is weak,\
+    \ the methods differ by only a few articles in the same basin, and the amount of work differs. The arXiv pilot has only\
+    \ one seed. An SLM would be worth considering if a meaningful improvement over LSA were repeatable at a cost acceptable\
+    \ for the application, under comparable conditions. We have not established that here. Cooper will now bring the mechanism\
+    \ and cost findings together."
 
 # ---------------------------------------------------------------------------------------------- Part 8 (Cooper, 1 min)
 
